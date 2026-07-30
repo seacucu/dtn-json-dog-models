@@ -1,0 +1,64 @@
+Add a resource pack json dog model loader to Doggy Talents Next.
+
+Loader source, full instructions and licensing notes:
+  https://github.com/seacucu/dtn-json-dog-models
+
+The resource pack this exists to enable, Better Dogs X Doggy Talents Next:
+  CurseForge  https://www.curseforge.com/minecraft/texture-packs/better-dogs-x-doggy-talents-next-rp
+  Modrinth    https://modrinth.com/resourcepack/better-dogs-x-doggy-talents-next!
+
+To apply, against DoggyTalentsNext branch 1.21.7fabric-master:
+  git apply dtn-1.21.8.patch
+  cp DogModelJsonLoader.java src/main/java/doggytalents/client/entity/model/
+Then build with JDK 21. Enable the pack, then pick a skin from a dog's
+Style tab; typing "retriever" finds the Golden Retriever variants.
+
+Everything below this line is the diff. No DTN source is redistributed beyond
+the few lines of context it needs.
+diff --git a/build.gradle b/build.gradle
+index d4b70b4..54f0a0a 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -87,3 +87,3 @@ dependencies {
+     
+-    modApi "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:21.7.0"
++    modApi "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:21.8.1"
+ 
+diff --git a/gradle.properties b/gradle.properties
+index bda322c..046f05d 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -5,3 +5,3 @@ org.gradle.jvmargs=-Xmx8G
+ 	# check these on https://fabricmc.net/develop
+-	minecraft_version=1.21.7
++	minecraft_version=1.21.8
+     yarn_mappings=1.20.6+build.1
+@@ -15,2 +15,2 @@ org.gradle.jvmargs=-Xmx8G
+ # Dependencies
+-	fabric_version=0.129.0+1.21.7
++	fabric_version=0.133.4+1.21.8
+diff --git a/src/main/java/doggytalents/client/DogTextureManager.java b/src/main/java/doggytalents/client/DogTextureManager.java
+index 833b6e1..b3e22dc 100644
+--- a/src/main/java/doggytalents/client/DogTextureManager.java
++++ b/src/main/java/doggytalents/client/DogTextureManager.java
+@@ -9,2 +9,3 @@ import com.google.gson.JsonObject;
+ 
++import doggytalents.client.entity.model.DogModelJsonLoader;
+ import doggytalents.client.entity.model.DogModelRegistry;
+@@ -99,2 +100,5 @@ public class DogTextureManager extends SimplePreparableReloadListener<DogTexture
+         var prep = new DogTextureManager.DogSkinLoadResult();
++        // Must run first: skin entries resolve their use_model against the registry
++        // while being parsed, so pack-supplied models have to be in there by now.
++        DogModelJsonLoader.loadAndRegister(resourceManager);
+         this.getSkinFromSkinJsonAllPack(resourceManager, prep);
+diff --git a/src/main/java/doggytalents/client/entity/model/DogModelRegistry.java b/src/main/java/doggytalents/client/entity/model/DogModelRegistry.java
+index 208b250..3112552 100644
+--- a/src/main/java/doggytalents/client/entity/model/DogModelRegistry.java
++++ b/src/main/java/doggytalents/client/entity/model/DogModelRegistry.java
+@@ -106,2 +106,6 @@ public class DogModelRegistry {
+ 
++    public static boolean isInitialized() {
++        return MODEL_MAP != null;
++    }
++
+     public static DogModelHolder getDogModelHolder(ResourceLocation id) {
